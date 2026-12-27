@@ -31,7 +31,8 @@ def test_read_config_fills_doctor_defaults(tmp_path):
 
 def test_read_config_missing_file_gives_defaults(tmp_path):
     cfg = config.read_config(tmp_path / "nope.ini")
-    assert cfg["doctor"]["log_file"] == r"C:\Program Files\VSData\logs\stderr.log"
+    assert cfg["doctor"]["log_file"] == ""
+    assert cfg["logging"]["log_file"] == str(config.report_dir() / "logs" / "vsdata-api.log")
 
 
 def test_read_config_accepts_a_notepad_bom(tmp_path):

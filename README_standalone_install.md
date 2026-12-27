@@ -326,6 +326,13 @@ optional. If the server is stopped it writes `Start data server.cmd` to
 `%LOCALAPPDATA%\VSData\`, which starts the service after Windows asks for
 permission.
 
+The app keeps warnings and errors in `%LOCALAPPDATA%\VSData\logs\vsdata-api.log`
+and rotates up to four backups of 2 MiB each. The doctor explains known warnings
+from the last 24 hours in the current file. If the service runs under another
+account, set `log_file` in `[logging]` to an absolute path writable by the
+service and readable by the doctor. Remove the old `[doctor] log_file` value
+to follow that path, or keep it to inspect a separate log such as NSSM stderr.
+
 ---
 
 ## Configuration Reference

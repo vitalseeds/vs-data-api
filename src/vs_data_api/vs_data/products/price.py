@@ -145,7 +145,7 @@ def push_variation_prices_to_wc(wcapi, fmdb, cli: bool = False) -> list | None:
             put_variation_price(p["wc_product_id"], p["wc_variation_regular_id"], p["price"])
             put_variation_price(p["wc_product_id"], p["wc_variation_lg_id"], p["lg_variation_price"])
         except Exception:
-            log.exception(f"Could not update variation prices for {p['sku']}")
+            log.exception("Could not update variation prices for %s", p["sku"])
             continue
         updated_products.append(p)
 

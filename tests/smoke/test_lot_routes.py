@@ -60,12 +60,13 @@ def test_bad_lot_number_422(client, fm, bad):
     assert js.status_code == 422 and "message" in js.json()
 
 
-def test_filemaker_down_503_html_and_json(client):
+def test_filemaker_down_503_html_and_json(client, caplog):
     with patch.object(main.db, "connection", side_effect=RuntimeError("secret ODBC detail")):
         html = client.get("/lot/3538")
         js = client.get("/lot/3538?format=json")
     assert html.status_code == 503 and js.status_code == 503
-    assert "secret ODBC detail" not in html.text + js.text
+    assert "secret ODBC detail" not in html.text + js.text + caplog.text
+    assert "RuntimeError" in caplog.text
     assert "FileMaker" in html.text
     assert "message" in js.json()
 

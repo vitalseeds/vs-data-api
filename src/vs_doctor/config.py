@@ -8,7 +8,7 @@ from pathlib import Path
 DOCTOR_DEFAULTS = {
     "fm_files": "",
     "service_name": "VSDataAPI",
-    "log_file": r"C:\Program Files\VSData\logs\stderr.log",
+    "log_file": "",
     "contact": "Call or WhatsApp Tom.",
     "docs_url": "",
 }
@@ -35,11 +35,20 @@ def config_path() -> Path:
     return get_config_dir() / "config.ini"
 
 
+def default_log_path():
+    return report_dir() / "logs" / "vsdata-api.log"
+
+
 def defaults() -> configparser.ConfigParser:
     """A config holding only the defaults, used when config.ini can't be read."""
     # interpolation=None: a % in a password must not be treated as a variable
     config = configparser.ConfigParser(interpolation=None)
-    config.read_dict({"vsdata": {}, "server": {"port": "8432"}, "doctor": DOCTOR_DEFAULTS})
+    config.read_dict({
+        "vsdata": {},
+        "server": {"port": "8432"},
+        "logging": {"log_file": str(default_log_path())},
+        "doctor": DOCTOR_DEFAULTS,
+    })
     return config
 
 

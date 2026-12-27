@@ -63,15 +63,15 @@ def _post_order_batch(wcapi, orders: list, target_status: str) -> list:
     response = wcapi.post("orders/batch", data)
 
     if response.status_code != 200:
-        log.error(f"WooCommerce orders/batch returned {response.status_code}: {response.text[:500]}")
+        log.error(f"WooCommerce orders/batch returned HTTP {response.status_code}")
         raise OrderUpdateFailed(_wc_rejection_message(response.status_code))
 
     updates = []
     for u in response.json().get("update", []):
         if u.get("error"):
-            log.error(f"WooCommerce could not update order {u.get('id')}: {u['error']}")
+            log.error("WooCommerce could not update an order")
         elif not _same_status(u.get("status", ""), target_status):
-            log.error(f"WooCommerce left order {u.get('id')} as '{u.get('status')}', not '{target_status}'")
+            log.error("WooCommerce left an order in a different status")
         else:
             # Reduce log noise by picking out pertinent details
             updates.append(
@@ -199,7 +199,7 @@ def update_packed_orders_status(fmlinkdb, wcapi, cli: bool = False, target_statu
     if not failed_ids:
         return wc_updates
 
-    log.warning(f"Orders left selected in the link database: {failed_ids}")
+    log.warning("Orders left selected in the link database: %s", failed_ids)
     if not wc_updates:
         if failure:
             raise failure

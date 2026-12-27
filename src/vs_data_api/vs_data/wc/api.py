@@ -23,7 +23,7 @@ RETRY_STATUSES_POST = frozenset({429, 502, 503, 504})
 
 def _log_retry(retry_state):
     outcome = retry_state.outcome
-    reason = outcome.exception() if outcome.failed else f"HTTP {outcome.result().status_code}"
+    reason = type(outcome.exception()).__name__ if outcome.failed else f"HTTP {outcome.result().status_code}"
     log.warning(f"WooCommerce request failed ({reason}), retrying (attempt {retry_state.attempt_number})")
 
 
@@ -95,12 +95,12 @@ def get_api(url, key, secret, check_status=False, verify_ssl=True):
         verify_ssl=verify_ssl,
     )
     if check_status:
-        log.info(f"Testing WC API connection: {url}")
+        log.info("Testing WC API connection")
         try:
             api.get("/").raise_for_status()
-        except HTTPError as msg:
-            log.error(f"Could not access WooCommerce API ({url})")
-            log.error(msg)
+        except HTTPError as exc:
+            status = exc.response.status_code if exc.response is not None else "unknown"
+            log.error(f"Could not access WooCommerce API (HTTP {status})")
             return False
 
     return api

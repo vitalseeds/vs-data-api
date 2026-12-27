@@ -201,7 +201,7 @@ def update_wc_stock_for_new_batches(connection, wcapi=None, product_variation=No
     id_fields = ("wc_product_id", "wc_variation_lg_id") if large_variation else ("wc_product_id",)
     skipped = [b for b in batches if not all(b[field] for field in id_fields)]
     if skipped:
-        log.warning(f"Skipping batches with no WC product/variation id: {[b['batch_number'] for b in skipped]}")
+        log.warning("Skipping batches with no WC product/variation id: %s", [b["batch_number"] for b in skipped])
         batches = [b for b in batches if b not in skipped]
 
     if large_variation:

@@ -7,8 +7,6 @@ from pydantic import Field, PrivateAttr
 from pydantic_settings import SettingsConfigDict, BaseSettings
 from woocommerce import API as wc_api
 
-from vs_data_api.vs_data import wc
-
 
 def get_config_dir() -> Path:
     """Return platform-appropriate config directory for VS Data."""
@@ -58,6 +56,9 @@ class Settings(BaseSettings):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Logging reads the config directory before the WooCommerce module loads.
+        from vs_data_api.vs_data import wc
+
         self._wcapi = wc.get_api(
             self.vsdata_wc_url, self.vsdata_wc_key, self.vsdata_wc_secret, verify_ssl=self.vsdata_wc_verify_ssl
         )

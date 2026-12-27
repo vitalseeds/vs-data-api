@@ -9,6 +9,9 @@ import socket
 import ssl
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
+
+from vs_doctor.known_warnings import KNOWN_WARNINGS
 
 ODBC_TIMEOUT = 10
 LOCAL_TIMEOUT = 30  # /health itself waits up to 10s on the website
@@ -168,9 +171,60 @@ def explain_http_error(error, url: str = "") -> dict:  # noqa: PLR0911
 # --- the server log ---
 
 
-def recent_log_errors(path, lines=200, keep=5) -> list:
+def _report_line(line):
+    # Older log files may still contain connection details or raw API payloads.
+    if re.search(r"(?i)@|://|[{}]|password|pwd\s*=|secret|token|authorization|consumer_key|wc_key|bearer |c[ks]_", line):
+        return "[sensitive details omitted]"
+    return line
+
+
+def recent_log_errors(path, lines=200, keep=5, undated_only=False) -> list:
     """The last few error lines among the last `lines` lines of the log."""
     with open(path, encoding="utf-8", errors="replace") as log:
         tail = collections.deque(log, maxlen=lines)
+    if undated_only:
+        tail = (line for line in tail if not re.match(r"^\d{4}-\d{2}-\d{2}T", line))
     errors = [line.rstrip() for line in tail if any(word in line for word in ("ERROR", "Traceback", "Exception"))]
-    return errors[-keep:]
+    return [_report_line(line) for line in errors[-keep:]]
+
+
+def _recent_records(path, now):
+    """Read dated warning records, tolerating legacy, undated stderr logs."""
+    cutoff = now - timedelta(hours=24)
+    with open(path, encoding="utf-8", errors="replace") as log:
+        for line in log:
+            timestamp, _, message = line.rstrip().partition(" ")
+            try:
+                when = datetime.fromisoformat(timestamp.replace("Z", "+00:00")).astimezone(timezone.utc)
+            except (ValueError, OverflowError, OSError):
+                continue
+            if cutoff <= when <= now:
+                yield when, message, line.rstrip()
+
+
+def recent_warnings(path, docs_url="", now=None):
+    """Count each known problem once and keep unknown warnings visible."""
+    now = now or datetime.now(timezone.utc)
+    counts = collections.Counter()
+    latest = {}
+    unknown = []
+    for when, message, line in _recent_records(path, now):
+        if not message.startswith(("ERROR ", "CRITICAL ", "WARNING ")):
+            continue
+        match = next((key for key in KNOWN_WARNINGS if key in message), None)
+        if match:
+            counts[match] += 1
+            latest[match] = max(when, latest.get(match, when))
+        else:
+            unknown.append(_report_line(line))
+
+    details = []
+    for key, count in counts.items():
+        info = KNOWN_WARNINGS[key]
+        last = latest[key].astimezone().strftime("%Y-%m-%d %H:%M:%S")
+        times = "time" if count == 1 else "times"
+        text = f"{info['explain']}\nSeen {count} {times}, most recently at {last}."
+        if docs_url and info.get("docs"):
+            text += f"\n{docs_url.rstrip('/')}/{info['docs']}"
+        details.append(text)
+    return details + unknown
