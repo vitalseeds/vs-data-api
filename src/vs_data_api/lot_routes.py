@@ -62,11 +62,11 @@ async def get_lot(lot_number: str, request: Request, settings: config.Settings =
         connection = db.connection(settings.fm_connection_string)
         with connection:
             summary = get_lot_summary(connection, number)
-    except ValidationError as e:
-        log.error(f"Lot {number} has a value in FileMaker that could not be read: {e}")
+    except ValidationError:
+        log.error("A lot has a value in FileMaker that could not be read")
         return _message(request, 500, "Lot can't be shown", unreadable_value(number), str(number))
     except Exception as e:
-        log.error(f"Lot summary for {number} failed: {e!r}")
+        log.error(f"Lot summary failed ({type(e).__name__})")
         return _message(request, 503, "FileMaker unavailable", FILEMAKER_DOWN, str(number))
 
     if summary is None:

@@ -118,13 +118,18 @@ def check_website(config):
 
 
 def check_server_log(config):
-    path = Path(config["doctor"]["log_file"])
-    if not path.exists():
-        return skip(f"No server log at {path}.")
-    errors = diagnose.recent_log_errors(path)
-    if not errors:
-        return ok("No recent errors in the server log.")
-    return Result("warn", "The server log has recent errors.", advice="These are for whoever helps you.", detail="\n".join(errors))
+    override = config["doctor"]["log_file"].strip()
+    path = Path(override or config["logging"]["log_file"].strip() or doctor_config.default_log_path())
+    try:
+        details = diagnose.recent_warnings(path, config["doctor"]["docs_url"].strip())
+        # Existing installations can explicitly point at NSSM's undated stderr.
+        if override:
+            details.extend(diagnose.recent_log_errors(path, undated_only=True))
+    except OSError:
+        return skip(f"No readable server log at {path}.")
+    if not details:
+        return ok("No recent warnings or errors in the server log.")
+    return Result("warn", "The server log has recent warnings or errors.", detail="\n\n".join(details))
 
 
 CHECKS = [

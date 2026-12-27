@@ -26,7 +26,8 @@ same change.
 | `GET /health`: 200 ok or 503 degraded, body `{"status", "checks": {"filemaker", "filemaker_link", "woocommerce": {"ok", "error"}}}` | `vs_data_api.health.run_checks`, `main.get_health` (contract test) | `diagnose.get_health`, `diagnose.explain_health` |
 | http or https on localhost (https when certificates exist) | `vs_data_api.standalone.get_ssl_paths` | `diagnose.get_health` |
 | Service name `VSDataAPI` | `deploy/windows/install-service.ps1`, `update.ps1` | `[doctor] service_name` default, `windows.service_state` |
-| Log file `C:\Program Files\VSData\logs\stderr.log` | `deploy/windows/install-service.ps1` (NSSM `AppStderr`) | `[doctor] log_file` default |
+| `[logging] log_file`, default `%LOCALAPPDATA%\VSData\logs\vsdata-api.log`. One line per record, ISO 8601 UTC timestamp, level, logger and message | `vs_data_api.logging_config` | `config.py`, `checks.check_server_log`, `diagnose.recent_warnings`. An explicit `[doctor] log_file` overrides the path |
+| Warning message fragments | Application log calls | `known_warnings.KNOWN_WARNINGS` pairs fragments with explanations and optional docs paths. `tests/unit/doctor/test_warnings.py` checks for drift |
 | WooCommerce REST: `GET /wp-json/wc/v3/products` with basic auth | `vs_data_api.vs_data.wc` | `diagnose.try_website` |
 | FileMaker process name starts with `FileMaker`; ODBC error texts | FileMaker Pro and its ODBC driver | `windows.filemaker_running`, `diagnose.explain_odbc_error` |
 | Release asset `vsdata-doctor.exe`, which `update.ps1` also downloads into the install folder next to `vsdata-server.exe` | `.github/workflows/build.yml`, `vsdata-doctor.spec`, `deploy/windows/update.ps1` | — |

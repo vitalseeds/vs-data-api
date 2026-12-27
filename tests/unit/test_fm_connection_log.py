@@ -25,7 +25,7 @@ def test_mask_password_stars_the_value_and_keeps_the_rest(connection_string, mas
     assert db.mask_password(connection_string) == masked
 
 
-def test_failed_connection_logs_the_masked_string(monkeypatch, caplog):
+def test_failed_connection_omits_the_connection_string(monkeypatch, caplog):
     def refuse(connection_string):
         raise db.pyodbc.Error("08001", "listener refused")
 
@@ -33,4 +33,5 @@ def test_failed_connection_logs_the_masked_string(monkeypatch, caplog):
     with caplog.at_level(logging.ERROR), pytest.raises(db.pyodbc.Error):
         db.connection(BASE + "PWD=s3cret;")
     assert "s3cret" not in caplog.text
-    assert BASE + "PWD=****;" in caplog.text
+    assert BASE not in caplog.text
+    assert "Could not connect to FileMaker" in caplog.text

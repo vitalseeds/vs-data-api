@@ -46,12 +46,12 @@ async def get_sku(sku: str, request: Request, settings: config.Settings = Depend
         connection = db.connection(settings.fm_connection_string)
         with connection:
             sku_lots = get_sku_lots(connection, sku)
-    except ValidationError as e:
-        log.error(f"Lots for SKU {sku} have a value in FileMaker that could not be read: {e}")
+    except ValidationError:
+        log.error("The SKU lot list has a value in FileMaker that could not be read")
         message = f"A lot of SKU {sku} has a value in FileMaker that can't be read (for example text in the weight). Fix it in FileMaker."
         return _message(request, 500, "Lots can't be shown", message, sku)
     except Exception as e:
-        log.error(f"Lot list for SKU {sku} failed: {e!r}")
+        log.error(f"SKU lot list failed ({type(e).__name__})")
         return _message(request, 503, "FileMaker unavailable", FILEMAKER_DOWN, sku)
 
     if sku_lots is None:

@@ -112,7 +112,7 @@ def test_order_woocommerce_leaves_in_another_status_is_not_counted_as_updated(wc
         status.update_packed_orders_status(linkdb, wcapi, target_status="packing")
 
     assert linkdb.statements("^UPDATE") == []
-    assert "on-hold" in caplog.text
+    assert "different status" in caplog.text
 
 
 def test_a_failed_later_batch_keeps_earlier_batches_results(wcapi, mocked_responses):
@@ -145,14 +145,17 @@ def test_no_selected_orders_is_logged(wcapi, mocked_responses, caplog):
     assert "No orders are selected" in caplog.text
 
 
-def test_woocommerce_error_status_is_logged_with_its_body(wcapi, mocked_responses, caplog):
-    mocked_responses.post(f"{WC}/orders/batch", status=401, json={"code": "woocommerce_rest_cannot_create"})
+def test_woocommerce_error_logs_status_without_customer_data(wcapi, mocked_responses, caplog):
+    mocked_responses.post(
+        f"{WC}/orders/batch", status=401, json={"message": "office@example.invalid", "vsdata_wc_secret": "fake-token"}
+    )
 
     with pytest.raises(status.OrderUpdateFailed, match="login or permissions"):
         status.update_packed_orders_status(link_db(46011), wcapi)
 
     assert "401" in caplog.text
-    assert "woocommerce_rest_cannot_create" in caplog.text
+    assert "office@example.invalid" not in caplog.text
+    assert "fake-token" not in caplog.text
 
 
 def test_orders_woocommerce_rejects_in_a_200_response_are_reported_and_left_selected(wcapi, mocked_responses, caplog):
@@ -161,7 +164,7 @@ def test_orders_woocommerce_rejects_in_a_200_response_are_reported_and_left_sele
         json={
             "update": [
                 {"id": 46011, "status": "completed", "date_completed": "2023-02-14T13:47:24"},
-                {"id": 46012, "error": {"code": "woocommerce_rest_shop_order_invalid_id", "message": "Invalid ID."}},
+                {"id": 46012, "error": {"code": "woocommerce_rest_shop_order_invalid_id", "message": "office@example.invalid"}},
             ]
         },
     )
@@ -174,6 +177,7 @@ def test_orders_woocommerce_rejects_in_a_200_response_are_reported_and_left_sele
     assert "46012" in str(failure.value)
     assert [order["id"] for order in failure.value.updated] == [46011]
     assert "46012" in caplog.text
+    assert "office@example.invalid" not in caplog.text
     assert len(linkdb.statements("^UPDATE")) == 1
 
 

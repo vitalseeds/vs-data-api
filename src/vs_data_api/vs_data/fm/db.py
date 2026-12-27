@@ -90,8 +90,8 @@ def connection(connection_string: str) -> pyodbc.Connection:
 
     try:
         conn = pyodbc.connect(connection_string)
-    except (pyodbc.DatabaseError, pyodbc.Error) as e:
-        log.error(f"Could not connect to FileMaker \n({mask_password(connection_string)})")
+    except (pyodbc.DatabaseError, pyodbc.Error):
+        log.error("Could not connect to FileMaker")
 
         if os.name == "posix" or os.name == "darwin":
             log.warning(

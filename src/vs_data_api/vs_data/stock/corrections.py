@@ -233,7 +233,7 @@ def amend_left_in_batch(connection: object, sku, correction, large_batch=False) 
     else:
         current_batch_id = get_current_batch_id(connection, sku)
     if not current_batch_id:
-        log.warning(f"current_batch not found for {sku} (large_batch={large_batch})")
+        log.warning("current_batch not found for %s (large_batch=%s)", sku, large_batch)
         # It is possible for there not to be a current batch, eg product is a calendar
         return None
 
@@ -278,7 +278,8 @@ def push_stock_corrections(stock_corrections, connection, wcapi=None):
         log.debug(lg_variation_id_map)
         if invalid_variation_corrections:
             log.warning(
-                f"The following SKUs do not have WooCommerce 'large' variation IDs and will not be updated: {', '.join(invalid_variation_corrections)}    "
+                "The following SKUs do not have WooCommerce 'large' variation IDs and will not be updated: %s",
+                ", ".join(invalid_variation_corrections),
             )
 
     log_submitted_corrections()

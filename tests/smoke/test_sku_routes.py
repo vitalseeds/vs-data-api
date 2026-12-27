@@ -94,12 +94,13 @@ def test_too_long_sku_422(client, fm):
     assert client.get("/sku/" + "a" * 51).status_code == 422
 
 
-def test_filemaker_down_503(client):
+def test_filemaker_down_503(client, caplog):
     with patch.object(main.db, "connection", side_effect=RuntimeError("secret ODBC detail")):
         html = client.get("/sku/OnWl")
         js = client.get("/sku/OnWl?format=json")
     assert html.status_code == 503 and js.status_code == 503
-    assert "secret ODBC detail" not in html.text + js.text
+    assert "secret ODBC detail" not in html.text + js.text + caplog.text
+    assert "RuntimeError" in caplog.text
 
 
 def test_unreadable_weight_is_500_not_503(client):
