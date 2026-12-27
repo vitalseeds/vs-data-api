@@ -9,9 +9,9 @@ from tests.fakes import FakeConnection
 from vs_data_api import main
 
 ROWS = [
-    (10, "OnWl", date(2024, 1, 1), 500, 120),
-    (11, "OnWl", date(2026, 2, 1), 500, "0"),
-    (12, "OnWl", None, 250, ""),
+    (10, "OnWl", date(2024, 1, 1), 500, 120, 'Check "label" <first>'),
+    (11, "OnWl", date(2026, 2, 1), 500, "0", "   "),
+    (12, "OnWl", None, None, "", None),
 ]
 
 
@@ -30,8 +30,16 @@ def test_html_lists_lots_with_links_newest_first(client, fm):
     assert html.index('href="/lot/11"') < html.index('href="/lot/10"') < html.index('href="/lot/12"')
     assert "01 / 02 / 26" in html and "no date" in html
     assert '<td class="num">500 g</td><td class="num">120 g</td>' in html
-    assert '<td class="num">250 g</td><td class="num">not recorded</td>' in html
+    assert '<td class="num">-</td><td class="num">-</td>' in html
     assert html.index(">Initial</th>") < html.index(">Current</th>")
+
+
+def test_only_lots_with_notes_have_a_dialog_link(client, fm):
+    html = client.get("/sku/OnWl").text
+    assert html.count('class="notes-link"') == 1
+    assert 'data-notes="Check &quot;label&quot; &lt;first&gt;"' in html
+    assert html.index('href="/lot/10"') < html.index(">?</a>") < html.index('href="/lot/12"')
+    assert "not recorded" not in html
 
 
 def test_crop_and_variety_are_a_small_heading_under_the_sku(client, fm):
@@ -74,7 +82,14 @@ def test_lot_page_toggle_goes_to_sku_with_lot_bold(client):
 def test_json(client, fm):
     body = client.get("/sku/OnWl?format=json").json()
     assert body["sku"] == "OnWl"
-    assert body["lots"][0] == {"lot_number": 11, "date_received": "2026-02-01", "initial_weight_g": 500.0, "current_weight_g": 0.0}
+    assert body["lots"][0] == {
+        "lot_number": 11,
+        "date_received": "2026-02-01",
+        "initial_weight_g": 500.0,
+        "current_weight_g": 0.0,
+        "notes": None,
+    }
+    assert body["lots"][1]["notes"] == 'Check "label" <first>'
     assert body["lots"][2]["current_weight_g"] is None
 
 

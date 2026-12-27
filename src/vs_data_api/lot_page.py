@@ -16,7 +16,7 @@ input{font-size:1.1rem;padding:.5rem;margin:.3rem 0;width:100%;box-sizing:border
 h2{font-size:1.2rem;margin:1.5rem 0 .5rem}
 .notes-link{display:inline-block;width:1.5rem;height:1.5rem;line-height:1.5rem;text-align:center;border-radius:50%;background:#fff;color:#333;text-decoration:none;font-weight:600}
 dialog{max-width:90vw;border:0;border-radius:.5rem;padding:1rem}dialog::backdrop{background:rgba(0,0,0,.4)}
-#notes-text{white-space:pre-wrap;margin:0 0 1rem}
+#notes-text,.lot-notes{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 1rem}
 .germination{background:#eee;border-radius:.5rem;padding:.1rem 1rem .5rem;margin-top:1.5rem}
 .germination h2{margin-top:.8rem}
 table{width:100%;max-width:768px;border-collapse:collapse}
@@ -34,6 +34,11 @@ dd a{color:inherit}
 .switch{white-space:nowrap;color:#333;text-decoration:none}
 .switch i{color:#999}
 .used td{color:#999;font-style:italic;background:aliceblue}
+@media(max-width:375px){
+  .sku-lots{font-size:.95rem}
+  .sku-lots th,.sku-lots td{padding-right:.25rem}
+  .sku-lots .num+.num{padding-left:.5rem}
+}
 """
 
 
@@ -160,8 +165,9 @@ def _row(label: str, value: str | None, big: bool = False, href: str | None = No
 def render_lot(summary) -> str:
     weight = None if summary.final_weight_g is None else format_weight(summary.final_weight_g)
     sku_href = None if summary.sku is None else "/sku/" + quote(summary.sku, safe="")
+    notes = f'<p class="lot-notes">{escape(summary.notes)}</p>' if summary.notes else ""
     body = (
-        f'<h1>#{summary.lot_number}</h1><dl class="fields">'
+        f'<h1>#{summary.lot_number}</h1>{notes}<dl class="fields">'
         + _row("SKU", summary.sku, big=True, href=sku_href)
         + _row("Source", summary.source)
         + _row("Weight", weight)
@@ -183,18 +189,20 @@ def render_message(title: str, message: str, value: str = "", search: _Search = 
 
 def _sku_row(lot) -> str:
     when = "no date" if lot.date_received is None else lot.date_received.strftime("%d / %m / %y")
-    current = NOT_RECORDED if lot.current_weight_g is None else format_weight(lot.current_weight_g)
-    initial = NOT_RECORDED if lot.initial_weight_g is None else format_weight(lot.initial_weight_g)
+    current = "-" if lot.current_weight_g is None else format_weight(lot.current_weight_g)
+    initial = "-" if lot.initial_weight_g is None else format_weight(lot.initial_weight_g)
     used = ' class="used"' if lot.current_weight_g == 0 else ""  # 0 is used up; unknown is not
     return (
         f'<tr{used}><td><a href="/lot/{lot.lot_number}">#{lot.lot_number}</a></td>'
-        f'<td class="date">{when}</td><td class="num">{escape(initial)}</td><td class="num">{escape(current)}</td></tr>'
+        f'<td class="date">{when}</td><td>{_notes_link(lot.notes)}</td>'
+        f'<td class="num">{escape(initial)}</td><td class="num">{escape(current)}</td></tr>'
     )
 
 
 def render_sku(sku_lots) -> str:
-    head = '<tr><th>Lot</th><th>Received</th><th class="num">Initial</th><th class="num">Current</th></tr>'
+    head = '<tr><th>Lot</th><th>Received</th><th>Notes</th><th class="num">Initial</th><th class="num">Current</th></tr>'
     what = " · ".join(part for part in (sku_lots.crop, sku_lots.variety) if part)
     sub = f'<h2 class="sub">{escape(what)}</h2>' if what else ""
-    body = f"<h1>{escape(sku_lots.sku)}</h1>{sub}<table>{head}{''.join(_sku_row(lot) for lot in sku_lots.lots)}</table>"
+    rows = "".join(_sku_row(lot) for lot in sku_lots.lots)
+    body = f'<h1>{escape(sku_lots.sku)}</h1>{sub}<table class="sku-lots">{head}{rows}</table>'
     return _page(sku_lots.sku, body, sku_lots.sku, SKU)

@@ -7,7 +7,7 @@ import pytest
 from tests.fakes import FakeConnection
 from vs_data_api import main
 
-LOT_ROW = (3538, "CAR-1", "Seeds Ltd", 125.5)
+LOT_ROW = (3538, "CAR-1", "Seeds Ltd", 125.5, "  Keep <dry> & cool  ")
 
 
 @pytest.fixture
@@ -25,6 +25,12 @@ def test_html_found(client, fm):
     assert "Seeds Ltd" in response.text and "125.5 g" in response.text
 
 
+def test_lot_notes_below_heading_are_escaped(client, fm):
+    html = client.get("/lot/3538").text
+    assert html.index("<h1>#3538</h1>") < html.index("Keep &lt;dry&gt; &amp; cool") < html.index('<dl class="fields">')
+    assert "Keep <dry>" not in html
+
+
 def test_json_found_via_query(client, fm):
     response = client.get("/lot/3538?format=json")
     assert response.status_code == 200
@@ -33,6 +39,7 @@ def test_json_found_via_query(client, fm):
         "sku": "CAR-1",
         "source": "Seeds Ltd",
         "final_weight_g": 125.5,
+        "notes": "Keep <dry> & cool",
         "germ_result": None,
         "germ_tests": [],
     }
