@@ -11,7 +11,7 @@ def conn(*rows):
     return FakeConnection({r'FROM "seed_lots"': list(rows)})
 
 
-# lot_number, sku, date_received, original_weight, current_weight
+# lot_number, sku, date_received, original_weight, current_weight, notes
 def test_no_lots_returns_none():
     assert get_sku_lots(conn(), "OnWl") is None
 
@@ -62,3 +62,9 @@ def test_zero_or_blank_initial_weight_is_none():
 def test_unreadable_weight_raises_validation_error():
     with pytest.raises(ValidationError):
         get_sku_lots(conn((1, "A", None, 500, "approx 100")), "A")
+
+
+def test_lot_notes_come_from_seed_lots():
+    c = conn((1, "A", None, 1, 1, "  Bulk order  "))
+    assert get_sku_lots(c, "A").lots[0].notes == "Bulk order"
+    assert '"Notes"' in c.executed[0]

@@ -62,6 +62,7 @@ class SeedLots(FilemakerTable):
     original_weight: float = "Original weight"  # grams; used as the final weight
     current_weight: float = "Current weight"  # calculated in FileMaker; may come back as text like "350g"
     date_received: str = "Date received"
+    notes: str = "Notes"
 
 
 class GermTests(FilemakerTable):

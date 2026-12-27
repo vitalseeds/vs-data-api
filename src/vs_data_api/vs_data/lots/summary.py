@@ -9,6 +9,7 @@ class LotSummary(BaseModel):
     sku: str | None
     source: str | None
     final_weight_g: float | None
+    notes: str | None = None
     germ_result: float | None = None
     germ_tests: list[GermTest] = []
 
@@ -22,7 +23,7 @@ def get_lot_summary(connection, lot_number: int) -> LotSummary | None:
     rows = db.select(
         connection,
         "seed_lots",
-        ["lot_number", "sku", "source", "original_weight"],
+        ["lot_number", "sku", "source", "original_weight", "notes"],
         where=f"lot_number = {int(lot_number)}",
     )
     if not rows:
@@ -34,6 +35,7 @@ def get_lot_summary(connection, lot_number: int) -> LotSummary | None:
         sku=row["sku"] or None,
         source=(row["source"] or "").strip() or None,
         final_weight_g=row["original_weight"] or None,
+        notes=(row.get("notes") or "").strip() or None,
         germ_result=latest_result(germ_tests),
         germ_tests=germ_tests,
     )

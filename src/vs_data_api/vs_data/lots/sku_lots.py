@@ -10,6 +10,7 @@ class SkuLot(BaseModel):
     date_received: date | None
     initial_weight_g: float | None
     current_weight_g: float | None
+    notes: str | None = None
 
 
 def _weight(value):
@@ -42,6 +43,7 @@ class _SkuLotRow(BaseModel):
     date_received: date | None
     original_weight: float | None
     current_weight: float | None
+    notes: str | None = None
 
     @field_validator("date_received", mode="before")
     @classmethod
@@ -77,7 +79,7 @@ def get_sku_lots(connection, sku: str) -> SkuLots | None:
     rows = db.select(
         connection,
         "seed_lots",
-        ["lot_number", "sku", "date_received", "original_weight", "current_weight"],
+        ["lot_number", "sku", "date_received", "original_weight", "current_weight", "notes"],
         where=f"UPPER(\"sku\") = '{_quote(sku.strip().upper())}'",
     )
     if not rows:
@@ -96,6 +98,7 @@ def get_sku_lots(connection, sku: str) -> SkuLots | None:
                 date_received=r.date_received,
                 initial_weight_g=r.original_weight or None,
                 current_weight_g=r.current_weight,
+                notes=(r.notes or "").strip() or None,
             )
             for r in parsed
         ],

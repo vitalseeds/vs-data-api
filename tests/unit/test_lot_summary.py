@@ -30,5 +30,10 @@ def test_query_filters_by_lot_number():
     c = conn((3538, "CAR-1", "S", 1))
     get_lot_summary(c, 3538)
     sql = c.executed[0]
+    assert '"Notes"' in sql
     assert "lot_number" in sql and "= 3538" in sql
     assert '"Original weight"' in sql and '"Source"' in sql
+
+
+def test_blank_lot_notes_are_none():
+    assert get_lot_summary(conn((1, "A", "S", 1, "  ")), 1).notes is None
