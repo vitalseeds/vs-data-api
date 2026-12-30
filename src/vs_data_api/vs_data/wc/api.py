@@ -80,13 +80,14 @@ class RetryingAPI(API):
         )
 
 
-def get_api(url, key, secret, check_status=False, verify_ssl=True):
+def get_api(url, key, secret, check_status=False, verify_ssl=True, *, retry_requests=True):
     """
-    Return a wcapi api instance (official simple wrapper library, with retries).
+    Return a wcapi api instance (official simple wrapper library, with retries by default).
 
     If check_status then perform a test request first.
     """
-    api = RetryingAPI(
+    api_class = RetryingAPI if retry_requests else API
+    api = api_class(
         url=url,
         consumer_key=key,
         consumer_secret=secret,
